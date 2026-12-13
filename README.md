@@ -1,0 +1,137 @@
+🛋️ Furniture Store — Full-Stack E-Commerce Platform
+A full-stack MERN (MongoDB, Express, React, Node.js) e-commerce application for a furniture and home-decor store. The platform provides a category-based product catalog, JWT-based authentication with role-based access control, a live shopping cart, and a complete admin panel for inventory management — with a fully localized, RTL Hebrew user interface.
+
+Node.js React MongoDB JWT PrimeReact Redux
+
+Table of Contents
+Overview
+Key Features
+Technical Highlights
+Tech Stack
+Project Structure
+Architecture
+API Reference
+Getting Started
+Environment Variables
+Product Categories
+Access Control
+Overview
+Customers browse furniture across multiple categories, view detailed product information, and manage a personal shopping cart in real time. Store administrators get a dedicated panel to create, edit, and remove inventory through an interactive data table, completely separate from the customer-facing storefront.
+
+Key Features
+Client (React)
+Category-driven product catalog (mirrors, consoles, coffee tables, sofas, plant stands, wall art) with switchable list/grid views.
+Product detail modal showing image, description, and stock status (in stock / low stock / out of stock).
+Registration and login flows with inline validation and localized error messaging.
+JWT session management persisted through Redux and localStorage, with a confirmation dialog on logout.
+Slide-out shopping cart with live quantity updates, item removal, and running total calculation.
+Admin panel with a searchable, sortable data table supporting multi-select bulk delete and CSV export.
+Full RTL Hebrew interface built with PrimeReact and PrimeFlex.
+Centralized global state via Redux Toolkit (authSlice).
+Server (Node / Express)
+REST API built around three core resources: products, users, and shopping carts.
+Password hashing with bcrypt and stateless authentication via signed JWTs.
+Two-tier authorization middleware — verifyJWT for authenticated users and verifyJWTAdmin for admin-only mutations (create/update/delete products).
+MongoDB data layer via Mongoose, with populate used to resolve product details directly inside cart entries.
+Origin allow-list CORS configuration.
+Referential cleanup — deleting a product also removes every shopping-cart entry that references it, preventing orphaned records.
+Technical Highlights
+Stateless auth over sessions: JWTs carry the user's identity and role, so the API stays stateless and scales horizontally without a server-side session store.
+Role-based middleware, not route-level checks: authorization logic lives in two composable Express middlewares (verifyJWT, verifyJWTAdmin) rather than being duplicated inside controllers, keeping the admin/user boundary in one place.
+Client state persisted deliberately: only the JWT is persisted to localStorage; all derived state (login status, role, display name) is decoded from the token on demand via jwt-decode, avoiding state duplication or drift.
+Relational integrity without a relational database: ShoppingCart documents reference Product and User via ObjectId + populate, and product deletion cascades to cart cleanup, keeping MongoDB collections consistent despite the lack of foreign-key constraints.
+Category-based dynamic routing: a single Products route (/Products/:category) drives the entire catalog, filtering a shared dataset client-side rather than duplicating a page per category.
+Tech Stack
+Layer	Technologies
+Frontend	React 19, React Router 7, Redux Toolkit, PrimeReact, PrimeFlex, Axios, jwt-decode
+Backend	Node.js, Express 5, Mongoose, bcrypt, jsonwebtoken, cors, dotenv
+Database	MongoDB
+Testing	Testing Library, Jest (via react-scripts)
+Project Structure
+Project_web/
+├── client/                     # React application
+│   ├── public/                 # Static assets and product images
+│   └── src/
+│       ├── components/
+│       │   ├── APP/            # Redux store and authSlice
+│       │   ├── main/           # HomePage, AdminProduct, ShoppingCurt, SingelProd
+│       │   ├── shared/         # Header, Footer, Layout
+│       │   ├── user/           # Login, Reguister
+│       │   └── service/        # Helper services (PhotoService)
+│       └── App.js              # Route definitions
+│
+└── server/                      # Express server
+    ├── config/                  # Database connection and CORS setup
+    ├── controllers/               # Business logic per resource
+    ├── middleware/                 # JWT verification (user / admin)
+    ├── models/                     # Mongoose schemas
+    ├── routes/                     # API route definitions
+    └── server.js                   # Server entry point
+Architecture
+┌──────────────────┐        HTTP/JSON (Axios)        ┌───────────────────┐
+│   React Client     │ ───────────────────────────────▶ │   Express Server    │
+│  (Redux + Router)   │ ◀─────────────────────────────── │   (REST API + JWT)   │
+└──────────────────┘                                   └─────────┬──────────┘
+                                                                    │ Mongoose
+                                                                    ▼
+                                                          ┌───────────────────┐
+                                                          │      MongoDB        │
+                                                          │ Products / Users /   │
+                                                          │   ShoppingCart        │
+                                                          └───────────────────┘
+API Reference
+Users — /api/user
+Method	Endpoint	Description	Access
+POST	/register	Register a new user	Public
+POST	/login	Authenticate and receive a JWT	Public
+Products — /api/product
+Method	Endpoint	Description	Access
+GET	/	List all products	Public
+GET	/:id	Get a single product	Public
+POST	/	Create a new product	Admin only
+PUT	/	Update an existing product	Admin only
+DELETE	/:id	Delete a product	Admin only
+Shopping Cart — /api/shoppingCurt
+Method	Endpoint	Description	Access
+GET	/	Get the current user's cart	Authenticated
+POST	/:id	Add or update product quantity in the cart	Authenticated
+DELETE	/:id	Remove a product from the cart	Authenticated
+Endpoints marked Authenticated or Admin only require an Authorization: Bearer <token> header.
+
+Getting Started
+Prerequisites
+Node.js 18 or later
+A running MongoDB instance (local or MongoDB Atlas)
+Server
+cd server
+npm install
+# create a .env file as described in Environment Variables below
+npm run dev
+The API starts on the port defined in .env (default http://localhost:5000).
+
+Client
+cd client
+npm install
+npm start
+The client runs at http://localhost:3000.
+
+Environment Variables
+Create a .env file inside server/ (excluded from version control):
+
+PORT=5000
+DATABASE_URI=mongodb://localhost:27017/project
+ACCESS_TOKEN_SECRET=<a long, unique secret string for signing JWTs>
+Product Categories
+Database key	Display name
+mirror	Mirrors
+console	Consoles
+dresser	Coffee tables
+sofa	Sofas
+pot	Plant stands
+picture	Wall art
+all	All products
+Access Control
+Role	Permissions
+Guest	Browse the product catalog
+User	Browse, add to cart, and manage their personal cart
+Admin	All user permissions, plus create, update, and delete products via the admin panel
